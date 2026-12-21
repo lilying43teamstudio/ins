@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>店家管理後台</title>
+<style>
+  :root {
+    --brand: #076A5B;
+    --brand-soft: color-mix(in srgb, var(--brand) 8%, #ffffff);
+    --brand-deep: color-mix(in srgb, var(--brand) 82%, #111111);
+    --brand-ring: color-mix(in srgb, var(--brand) 22%, transparent);
+    --brand-shadow: color-mix(in srgb, var(--brand) 24%, transparent);
+
+    --bg: #F5F5F4;
+    --surface: #FFFFFF;
+    --surface-sub: #FAFAFA;
+    --ink: #1A1A1A;
+    --ink-2: #404040;
+    --sub: #737373;
+    --muted: #A3A3A3;
+    --line: #E5E5E5;
+    --line-strong: #D4D4D4;
+
+    --ok: #0F766E;
+    --ok-bg: #F0FDFA;
+    --warn: #B45309;
+    --warn-bg: #FFFBEB;
+    --danger: #D92D20;
+    --danger-bg: #FEF3F2;
+
+    --radius-lg: 14px;
+    --radius-md: 10px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; overflow-x: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15.5px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Elder-Friendly Font Scale Modes ---------- */
+  html[data-font="large"] body { font-size: 18px; line-height: 1.65; }
+  html[data-font="large"] .tab-btn { font-size: 15px; }
+  html[data-font="large"] .bc-when,
+  html[data-font="large"] .faq-q,
+  html[data-font="large"] .item-title { font-size: 17.5px; }
+  html[data-font="large"] .bc-meta,
+  html[data-font="large"] .faq-a,
+  html[data-font="large"] .mode-banner { font-size: 16px; }
+  html[data-font="large"] input,
+  html[data-font="large"] select,
+  html[data-font="large"] textarea { font-size: 18px; min-height: 52px; }
+  html[data-font="large"] .btn-main { font-size: 17.5px; min-height: 52px; }
+
+  html[data-font="xlarge"] body { font-size: 20.5px; line-height: 1.7; }
+  html[data-font="xlarge"] .tab-btn { font-size: 16px; }
+  html[data-font="xlarge"] .bc-when,
+  html[data-font="xlarge"] .faq-q,
+  html[data-font="xlarge"] .item-title { font-size: 19.5px; }
+  html[data-font="xlarge"] .bc-meta,
+  html[data-font="xlarge"] .faq-a,
+  html[data-font="xlarge"] .mode-banner { font-size: 18px; }
+  html[data-font="xlarge"] input,
+  html[data-font="xlarge"] select,
+  html[data-font="xlarge"] textarea { font-size: 20px; min-height: 56px; }
+  html[data-font="xlarge"] .btn-main { font-size: 19.5px; min-height: 56px; }
+
+  .demo-bar {
+    background: #1F2937;
+    color: #F9FAFB;
+    font-size: 12.5px;
+    text-align: center;
+    padding: 7px 12px;
+  }
+
+  /* ---------- Top Header ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    padding: calc(12px + env(safe-area-inset-top)) 14px 0;
+  }
+
+  .head-inner {
+    max-width: 620px;
+    margin: 0 auto;
+  }
+
+  .head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .head-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .head-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--brand);
+    flex: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .refresh-btn {
+    min-height: 34px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+  }
+
+  /* ---------- 5 Clean Single-Line Underline Tabs ---------- */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .tab-btn {
+    position: relative;
+    min-height: 44px;
+    border: none;
+    border-bottom: 2.5px solid transparent;
+    background: transparent;
+    color: var(--sub);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 8px 2px;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .tab-btn.active {
+    color: var(--brand);
+    border-bottom-color: var(--brand);
+  }
+
+  .tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 3px;
+    border-radius: 999px;
+    background: var(--danger);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: middle;
+  }
+
+  /* ---------- Main ---------- */
+  main {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 14px 12px calc(36px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Pending Questions Global Alert Banner ---------- */
+  .pq-alert {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border-radius: var(--radius-md);
+    border: 1px solid #FDE68A;
+    background: var(--warn-bg);
+    color: #92400E;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .pq-alert-cta {
+    flex: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #D97706;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .panel-title {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .section-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0 10px;
+  }
+
+  .section-bar:first-child { margin-top: 0; }
+
+  .section-label {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .loading-box {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--sub);
+  }
+
+  .loading-box::before {
+    content: "";
+    display: block;
+    width: 28px;
+    height: 28px;
+    margin: 0 auto 12px;
+    border: 2.5px solid var(--line);
+    border-top-color: var(--brand);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------- KPI Strip ---------- */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    text-align: center;
+  }
+
+  .kpi-num {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+
+  .kpi-num.accent { color: var(--brand); }
+  .kpi-num.warn { color: var(--warn); }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  /* ---------- Filter Pills & Quick Bar ---------- */
+  .quick-add-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: none;
+    background: var(--brand);
+    color: #ffffff;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px var(--brand-shadow);
+    flex: none;
+  }
+
+  .filter-row {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 12px;
+  }
+
+  .filter-row::-webkit-scrollbar { display: none; }
+
+  .pill {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pill.active {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+
+  /* ---------- Cards (Bookings, Items, Questions, FAQs) ---------- */
+  .booking-card, .item-card, .pq-card, .faq-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 14px 15px;
+    margin-bottom: 10px;
+  }
+
+  .pq-card {
+    border-left: 4px solid #D97706;
+  }
+
+  .booking-card.is-cancel, .item-card.is-off, .faq-card.is-off {
+    opacity: 0.58;
+    background: var(--surface-sub);
+  }
+
+  .bc-top, .faq-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .bc-when, .item-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .item-price {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--brand);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #F3F4F6;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+
+  .status-badge.confirmed, .status-badge.done { background: var(--ok-bg); color: var(--ok); }
+  .status-badge.reminded { background: var(--warn-bg); color: var(--warn); }
+  .status-badge.cancelled { background: var(--danger-bg); color: var(--danger); }
+
+  .bc-meta {
+    font-size: 14.5px;
+    color: var(--ink-2);
+    margin: 3px 0;
+  }
+
+  .bc-meta a {
+    color: var(--brand);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .bc-note, .pq-bubble {
+    margin: 6px 0 0;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-sub);
+    border: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+
+  .bc-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #F0F0F0;
+  }
+
+  .act-btn {
+    flex: 1;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .act-btn.primary {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+
+  .act-btn.danger {
+    color: var(--danger);
+    border-color: #FECDCA;
+    background: var(--danger-bg);
+  }
+
+  /* ---------- Custom Date Schedule Calendar ---------- */
+  .mode-banner {
+    padding: 10px 12px;
+    border-radius: var(--radius-md);
+    background: var(--brand-soft);
+    border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+    color: var(--brand-deep);
+    font-size: 13.5px;
+    margin-bottom: 12px;
+  }
+
+  .cal-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .cal-month {
+    font-size: 15.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal-arrow {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--sub);
+    margin-bottom: 6px;
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .cal-day {
+    min-height: 46px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 3px 2px;
+  }
+
+  .cal-day.empty { border: none; background: transparent; cursor: default; }
+  .cal-day.past { opacity: 0.35; cursor: not-allowed; }
+  .cal-day.has-slots { border-color: color-mix(in srgb, var(--brand) 45%, #fff); background: var(--brand-soft); }
+  .cal-day.is-off { background: #F3F4F6; color: var(--muted); }
+  .cal-day.selected {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+    box-shadow: 0 3px 10px var(--brand-shadow);
+  }
+
+  .cal-day small {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    margin-top: 2px;
+    color: var(--brand);
+  }
+
+  .cal-day.is-off small { color: var(--muted); }
+  .cal-day.selected small { color: rgba(255, 255, 255, 0.9); }
+
+  .sched-editor {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .sched-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+
+  .slot-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .slot-chip {
+    min-height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+
+  .slot-chip.on {
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
+  }
+
+  .add-time-row, .faq-top-bar, .two-col {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .two-col > div { flex: 1; }
+
+  .faq-cat {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--brand-deep);
+    background: var(--brand-soft);
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+
+  .faq-q {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    margin: 4px 0 6px;
+    word-break: break-word;
+  }
+
+  .faq-a {
+    font-size: 14px;
+    color: var(--ink-2);
+    white-space: pre-wrap;
+    margin: 0;
+  }
+
+  .cat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .cat-chip {
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface-sub);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .cat-chip.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+  }
+
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+
+  .check-row input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: 0;
+    accent-color: var(--brand);
+    flex: none;
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  /* ---------- Theme & Elder-Friendly Font Picker ---------- */
+  .swatch-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 4px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--line);
+    background: var(--surface);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .swatch.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    font-weight: 700;
+    color: var(--ink);
+  }
+
+  .swatch-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .color-custom-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .color-custom-row input[type="color"] {
+    width: 56px;
+    height: 46px;
+    padding: 3px;
+    cursor: pointer;
+    flex: none;
+  }
+
+  .font-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .font-card {
+    padding: 12px 8px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    text-align: center;
+    cursor: pointer;
+    font: inherit;
+    color: var(--ink);
+  }
+
+  .font-card.on {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+    box-shadow: 0 0 0 2px var(--brand-ring);
+  }
+
+  .font-card .fc-sample {
+    display: block;
+    font-weight: 700;
+    color: var(--brand-deep);
+    margin-bottom: 3px;
+  }
+
+  .font-card .fc-desc {
+    display: block;
+    font-size: 12px;
+    color: var(--sub);
+  }
+
+  .live-preview {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg);
+    margin-bottom: 14px;
+  }
+
+  .lp-bar {
+    background: var(--brand);
+    color: #ffffff;
+    padding: 10px 14px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .lp-body { padding: 14px; background: var(--surface); }
+  .lp-title { margin: 0 0 4px; font-weight: 700; color: var(--ink); }
+  .lp-sub { margin: 0 0 12px; color: var(--sub); }
+  .lp-slots { display: flex; gap: 8px; margin-bottom: 12px; }
+  .lp-slot { flex: 1; padding: 8px; border-radius: 8px; border: 1.5px solid var(--line-strong); text-align: center; font-weight: 600; }
+  .lp-slot.on { background: var(--brand); border-color: var(--brand); color: #ffffff; }
+  .lp-cta { width: 100%; padding: 10px; border-radius: 8px; background: var(--brand); color: #ffffff; text-align: center; font-weight: 700; }
+
+  /* ---------- Inputs & Buttons ---------- */
+  label.fl {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin: 12px 0 5px;
+  }
+
+  label.fl:first-child { margin-top: 0; }
+
+  input, select, textarea {
+    width: 100%;
+    font: inherit;
+    font-size: 15.5px;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+    min-height: 46px;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--brand);
+    box-shadow: 0 0 0 3px var(--brand-ring);
+  }
+
+  .btn-main {
+    width: 100%;
+    min-height: 48px;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--brand);
+    color: #ffffff;
+    font: inherit;
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px var(--brand-shadow);
+  }
+
+  .btn-sub {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid #FECDCA;
+    border-radius: var(--radius-md);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font: inherit;
+    font-size: 14.5px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+
+  .btn-ghost {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    color: var(--ink-2);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 80;
+    background: #1A1A1A;
+    color: #ffffff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--sub);
+    font-size: 14.5px;
+  }
+
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="demo-bar" id="demoBar" hidden>互動預覽模式（尚未填入 GAS_URL，目前使用示範資料供操作體驗）</div>
+
+<header>
+  <div class="head-inner">
+    <div class="head-row">
+      <div class="head-brand">
+        <span class="head-dot"></span>
+        <h1 id="brandTitle">店家管理後台</h1>
+      </div>
+      <button type="button" class="refresh-btn" id="refreshBtn">重新整理</button>
+    </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="list">預約</button>
+      <button type="button" class="tab-btn" data-tab="schedule">排班</button>
+      <button type="button" class="tab-btn" data-tab="items">價目</button>
+      <button type="button" class="tab-btn" data-tab="faq">問答<span class="tab-badge" id="pqTabBadge" hidden>0</span></button>
+      <button type="button" class="tab-btn" data-tab="theme">設定</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="panel loading-box" id="loadingBox">後台資料載入中…</div>
+  <div class="panel" id="errorBox" hidden style="color:var(--danger);font-weight:600;text-align:center;"></div>
+
+  <!-- Global Pending Questions Alert Banner -->
+  <button type="button" class="pq-alert" id="pqAlertBanner" hidden>
+    <span id="pqAlertText">有 0 則客人問題待回覆</span>
+    <span class="pq-alert-cta">立即處理 →</span>
+  </button>
+
+  <!-- TAB 1: Bookings + Quick Manual Add -->
+  <div id="tabList" hidden>
+    <div class="kpi-row">
+      <div class="kpi"><div class="kpi-num accent" id="kpiToday">0</div><div class="kpi-label">今日預約</div></div>
+      <div class="kpi"><div class="kpi-num" id="kpiTotal">0</div><div class="kpi-label">未來 14 天</div></div>
+      <div class="kpi"><div class="kpi-num warn" id="kpiWait">0</div><div class="kpi-label">待確認</div></div>
+    </div>
+
+    <div class="section-bar">
+      <span class="section-label">近期預約</span>
+      <button type="button" class="quick-add-btn" id="toggleAddBtn">熟客加單</button>
+    </div>
+
+    <div id="tabAdd" hidden>
+      <div class="panel">
+        <p class="panel-title">熟客快速加單</p>
+        <label class="fl" for="addDate">日期</label>
+        <input type="date" id="addDate">
+
+        <label class="fl" for="addTime">開始時間</label>
+        <input type="time" id="addTime" value="14:00">
+
+        <label class="fl" for="addItem" id="addItemLabel">服務項目</label>
+        <select id="addItem"></select>
+
+        <div id="addPeopleWrap" hidden>
+          <label class="fl" for="addPeople">人數</label>
+          <input type="number" id="addPeople" min="1" max="20" value="2">
+        </div>
+
+        <label class="fl" for="addName" id="addNameLabel">客戶稱呼</label>
+        <input type="text" id="addName" maxlength="30" placeholder="例如：林小姐">
+
+        <label class="fl" for="addPhone">電話（選填）</label>
+        <input type="tel" id="addPhone" maxlength="20" placeholder="0912-345-678">
+
+        <label class="fl" for="addNote">備註（選填）</label>
+        <textarea id="addNote" rows="2" placeholder="熟客私訊預約、款式需求…"></textarea>
+
+        <div class="btn-row">
+          <button type="button" class="btn-ghost" id="cancelAddBtn" style="flex:0 0 32%;">收合</button>
+          <button type="button" class="btn-main" id="addSubmitBtn" style="flex:1;">建立預約並同步日曆</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-row" id="filterRow">
+      <button type="button" class="pill active" data-filter="all">全部有效</button>
+      <button type="button" class="pill" data-filter="today">今天</button>
+      <button type="button" class="pill" data-filter="tomorrow">明天</button>
+      <button type="button" class="pill" data-filter="reminded">待確認</button>
+      <button type="button" class="pill" data-filter="cancelled">已取消</button>
+    </div>
+
+    <div id="bookingList"></div>
+  </div>
+
+  <!-- TAB 2: Custom Date Schedule -->
+  <div id="tabSchedule" hidden>
+    <div class="panel">
+      <div class="mode-banner" id="modeBanner">
+        點選下方日期即可自由勾選當天要開放的時段，或一鍵設為公休；儲存後預約頁會立即同步！
+      </div>
+      <div class="cal-nav">
+        <button type="button" class="cal-arrow" id="calPrev" aria-label="上個月">‹</button>
+        <span class="cal-month" id="calMonth"></span>
+        <button type="button" class="cal-arrow" id="calNext" aria-label="下個月">›</button>
+      </div>
+      <div class="cal-weekdays">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+
+      <div class="sched-editor" id="schedEditor" hidden>
+        <p class="sched-title" id="schedDateTitle"></p>
+        <div class="slot-chips" id="slotChips"></div>
+        <div class="add-time-row">
+          <input type="time" id="customTimeInput" value="15:00" style="flex:1;">
+          <button type="button" class="pill" id="addCustomTimeBtn" style="min-height:46px;">＋ 加這個時段</button>
+        </div>
+        <button type="button" class="btn-sub" id="setDayOffBtn">設為本日公休（不開放預約）</button>
+        <button type="button" class="btn-main" id="saveSchedBtn">儲存這天排班</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: Items & Pricing Self-Service Manager -->
+  <div id="tabItems" hidden>
+    <div class="mode-banner">
+      在這裡增減服務項目或調整價格與時長，儲存後會同步更新 Google 試算表與客人預約頁！
+    </div>
+
+    <div class="section-bar">
+      <span class="section-label">服務項目與價目表</span>
+      <button type="button" class="quick-add-btn" id="newItemBtn">＋ 新增項目</button>
+    </div>
+
+    <div class="panel" id="itemEditor" hidden>
+      <p class="panel-title" id="itemEditorTitle">新增服務項目</p>
+      <label class="fl" for="itemName">項目名稱</label>
+      <input type="text" id="itemName" maxlength="60" placeholder="例如：單色凝膠、剪髮＋洗髮">
+
+      <div class="two-col" style="margin-top:12px;margin-bottom:0;">
+        <div>
+          <label class="fl" for="itemType" style="margin-top:0;">類型</label>
+          <select id="itemType">
+            <option value="main">主項目</option>
+            <option value="addon">加購項目</option>
+          </select>
+        </div>
+        <div>
+          <label class="fl" for="itemPrice" style="margin-top:0;">價格（自由填寫）</label>
+          <input type="text" id="itemPrice" maxlength="40" placeholder="例如：$1,200、免費諮詢">
+        </div>
+      </div>
+
+      <div class="two-col" style="margin-top:12px;margin-bottom:0;">
+        <div>
+          <label class="fl" for="itemMinutes" style="margin-top:0;">服務時長（分鐘）</label>
+          <input type="number" id="itemMinutes" min="5" max="480" value="60">
+        </div>
+        <div>
+          <label class="fl" for="itemRevisit" style="margin-top:0;">回訪提醒（天，0=不提醒）</label>
+          <input type="number" id="itemRevisit" min="0" max="365" value="0">
+        </div>
+      </div>
+
+      <label class="fl" for="itemDesc">簡短說明（顯示在預約頁，選填）</label>
+      <textarea id="itemDesc" rows="2" maxlength="120" placeholder="例如：含基礎保養與指緣修護"></textarea>
+
+      <label class="check-row">
+        <input type="checkbox" id="itemOn" checked>
+        <span>上架顯示在預約頁</span>
+      </label>
+
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="itemCancelBtn" style="flex:0 0 34%;">取消</button>
+        <button type="button" class="btn-main" id="itemSaveBtn" style="flex:1;">儲存這個項目</button>
+      </div>
+    </div>
+
+    <div id="itemList"></div>
+  </div>
+
+  <!-- TAB 4: Pending Questions Inbox + Simple FAQ Manager -->
+  <div id="tabFaq" hidden>
+    <div class="section-bar">
+      <span class="section-label">待回覆客人問題（集中提醒）</span>
+      <span class="status-badge reminded" id="pqCountLabel">0 則待處理</span>
+    </div>
+    <div id="pendingQuestionsList"></div>
+
+    <div class="section-bar" style="margin-top:20px;">
+      <span class="section-label">常見問題庫（自動回覆）</span>
+      <button type="button" class="quick-add-btn" id="newFaqBtn">＋ 新增題目</button>
+    </div>
+
+    <div class="faq-top-bar">
+      <input type="search" id="faqSearch" placeholder="搜尋關鍵字或分類…" style="flex:1;">
+    </div>
+
+    <div class="panel" id="faqEditor" hidden>
+      <p class="panel-title" id="faqEditorTitle">新增常見問題</p>
+      <label class="fl" for="faqCategory">分類</label>
+      <div class="cat-chips" id="faqCatChips">
+        <button type="button" class="cat-chip" data-cat="預約與改期">預約與改期</button>
+        <button type="button" class="cat-chip" data-cat="費用與付款">費用與付款</button>
+        <button type="button" class="cat-chip" data-cat="服務說明">服務說明</button>
+        <button type="button" class="cat-chip" data-cat="交通與位置">交通與位置</button>
+        <button type="button" class="cat-chip" data-cat="其他">其他</button>
+      </div>
+      <input type="text" id="faqCategory" maxlength="30" placeholder="例如：費用與付款">
+
+      <label class="fl" for="faqKeywords">客人會問的關鍵字（用頓號隔開）</label>
+      <input type="text" id="faqKeywords" maxlength="200" placeholder="例如：停車、車位、附近好停嗎">
+
+      <label class="fl" for="faqAnswer">機器人自動回覆內容</label>
+      <textarea id="faqAnswer" rows="4" maxlength="1000" placeholder="輸入要自動回覆給客人的完整說明…"></textarea>
+
+      <label class="check-row">
+        <input type="checkbox" id="faqOn" checked>
+        <span>啟用這題（儲存後立刻生效）</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="faqNotify">
+        <span>客人問到這題時，順便傳 LINE 通知我</span>
+      </label>
+
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="faqCancelBtn" style="flex:0 0 34%;">取消</button>
+        <button type="button" class="btn-main" id="faqSaveBtn" style="flex:1;">儲存這題 FAQ</button>
+      </div>
+    </div>
+
+    <div id="faqList"></div>
+  </div>
+
+  <!-- TAB 5: Brand Color & Elder-Friendly Font Size -->
+  <div id="tabTheme" hidden>
+    <div class="panel">
+      <p class="panel-title">1. 品牌主色（全店自動同步）</p>
+      <div class="swatch-grid" id="swatchGrid"></div>
+      <label class="fl" for="hexInput">或自由微調專屬色碼</label>
+      <div class="color-custom-row">
+        <input type="color" id="colorPicker" value="#076A5B" aria-label="選擇品牌顏色">
+        <input type="text" id="hexInput" maxlength="7" value="#076A5B" placeholder="#076A5B" style="flex:1;font-family:monospace;text-transform:uppercase;">
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">2. 全店預設字型大小（長輩友善）</p>
+      <div class="font-cards" id="fontCards">
+        <button type="button" class="font-card" data-fs="normal">
+          <span class="fc-sample" style="font-size:16px;">標準</span>
+          <span class="fc-desc">一般客群</span>
+        </button>
+        <button type="button" class="font-card" data-fs="large">
+          <span class="fc-sample" style="font-size:19px;">大字</span>
+          <span class="fc-desc">長輩友善</span>
+        </button>
+        <button type="button" class="font-card" data-fs="xlarge">
+          <span class="fc-sample" style="font-size:22px;">超大</span>
+          <span class="fc-desc">極致清晰</span>
+        </button>
+      </div>
+      <div class="mode-banner" style="margin-bottom:0;">
+        設定後所有客人打開預約頁都會預設這個字級；客人本人也能隨時在預約頁右上角自由切換「標準／大字／超大」。
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">3. 真人接手暫停機器人（Handoff）</p>
+      <label class="check-row" style="margin-top:0;">
+        <input type="checkbox" id="handoffEnabled" checked>
+        <span><strong>開啟：</strong>店家回覆客人後，機器人先不插話</span>
+      </label>
+      <div id="handoffOptionsWrap" style="margin-top:12px;">
+        <label class="fl" style="margin-top:0;">暫停時間（15 分鐘為單位）</label>
+        <div class="cat-chips" id="handoffChips">
+          <button type="button" class="cat-chip" data-min="15">15 分鐘</button>
+          <button type="button" class="cat-chip" data-min="30">30 分鐘</button>
+          <button type="button" class="cat-chip" data-min="45">45 分鐘</button>
+          <button type="button" class="cat-chip" data-min="60">60 分鐘</button>
+          <button type="button" class="cat-chip" data-min="120">2 小時</button>
+          <button type="button" class="cat-chip" data-min="1440">24 小時</button>
+        </div>
+      </div>
+      <div class="mode-banner" id="handoffHint" style="margin-top:10px;margin-bottom:0;">
+        目前設定：店家回覆客人後，機器人會暫停 30 分鐘不自動插話，時間到自動恢復。
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="panel-title">4. 預約頁即時預覽</p>
+      <div class="live-preview">
+        <div class="lp-bar" id="lpBar">柔光美甲工作室｜線上預約</div>
+        <div class="lp-body">
+          <p class="lp-title">單色凝膠 · $900</p>
+          <p class="lp-sub">含基礎保養與指緣修護，約 90 分鐘</p>
+          <div class="lp-slots">
+            <div class="lp-slot">13:00</div>
+            <div class="lp-slot on">15:00</div>
+            <div class="lp-slot">17:00</div>
+          </div>
+          <div class="lp-cta">確認預約這個時段</div>
+        </div>
+      </div>
+      <button type="button" class="btn-main" id="saveThemeBtn">儲存全部設定（全店自動套用）</button>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+/* ========== 每間店只要改這兩行 ========== */
+const LIFF_ID = '2013332749-TkxlMNv2';  // LINE Developers → LIFF → LIFF ID（Scope 勾 openid）
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j2mVxnRyaJ4TUUpjnHtBxUpgBeIz2NNgA-nO87GrS7YT9/exec';       // Apps Script 部署網址，結尾是 /exec
+/* ======================================= */
+</script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const SWATCHES = [
+    { name: '松柏綠', hex: '#076A5B' },
+    { name: '柔光玫瑰', hex: '#A8446A' },
+    { name: '焦糖暖棕', hex: '#8B5E3C' },
+    { name: '曜石深藍', hex: '#1E3A5F' },
+    { name: '勃根地紅', hex: '#7F1D1D' },
+    { name: '鼠尾草綠', hex: '#4D7C5F' },
+    { name: '溫暖琥珀', hex: '#B45309' },
+    { name: '霧感灰紫', hex: '#6B4E71' },
+    { name: '經典黑炭', hex: '#262626' },
+    { name: '珊瑚暖橘', hex: '#C2410C' }
+  ];
+
+  const st = {
+    tab: 'list', filter: 'all', idToken: '', demo: false,
+    data: null, calY: new Date().getFullYear(), calM: new Date().getMonth() + 1,
+    selDate: '', selSlots: [], slotPool: [],
+    itemEditRow: null, itemDeleteConfirmRow: null,
+    faqEditRow: null, faqDeleteConfirmRow: null,
+    openReplyRow: null,
+    draftColor: '#076A5B', draftFont: 'normal', draftHandoff: 30
+  };
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { t.hidden = true; }, 2400);
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function ymd(offset) {
+    const d = new Date();
+    d.setDate(d.getDate() + (offset || 0));
+    return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  async function api(body) {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  }
+
+
+  function renderHandoffUI(mins) {
+    const m = Math.max(0, parseInt(mins, 10) || 0);
+    st.draftHandoff = m;
+    const on = m > 0;
+    if ($('handoffEnabled')) $('handoffEnabled').checked = on;
+    if ($('handoffOptionsWrap')) $('handoffOptionsWrap').hidden = !on;
+    document.querySelectorAll('#handoffChips .cat-chip').forEach(b => {
+      b.classList.toggle('on', parseInt(b.dataset.min, 10) === m);
+    });
+    if ($('handoffHint')) {
+      $('handoffHint').textContent = on
+        ? `目前設定：店家回覆客人後，機器人會暫停 ${m >= 60 && m % 60 === 0 ? (m / 60) + ' 小時' : m + ' 分鐘'}不自動插話，時間到自動恢復。`
+        : '目前設定：已關閉暫停（即使店家剛回覆過，客人問到關鍵字機器人仍會立刻自動答）。';
+    }
+  }
+
+  function applyVisualTheme(color, fontScale) {
+    const c = /^#[0-9A-Fa-f]{6}$/.test(color || '') ? color.toUpperCase() : '#076A5B';
+    const fs = ['normal', 'large', 'xlarge'].indexOf(fontScale) !== -1 ? fontScale : 'normal';
+    document.documentElement.style.setProperty('--brand', c);
+    document.documentElement.dataset.font = fs;
+    st.draftColor = c;
+    st.draftFont = fs;
+    if ($('colorPicker')) $('colorPicker').value = c;
+    if ($('hexInput')) $('hexInput').value = c;
+    document.querySelectorAll('#swatchGrid .swatch').forEach(b => b.classList.toggle('on', b.dataset.hex === c));
+    document.querySelectorAll('#fontCards .font-card').forEach(b => b.classList.toggle('on', b.dataset.fs === fs));
+  }
+
+  function buildDemoData() {
+    const d0 = ymd(0), d1 = ymd(1), d3 = ymd(3), d5 = ymd(5);
+    return {
+      ok: true,
+      brand: '柔光美甲工作室（預覽）',
+      color: '#A8446A',
+      fontScale: 'normal',
+      handoffMinutes: 30,
+      book: '預約',
+      labels: { name: '客人稱呼', item: '服務項目' },
+      items: [
+        { name: '單色凝膠', addon: false, minutes: 90, price: '$900' },
+        { name: '造型款設計', addon: false, minutes: 120, price: '$1,380' },
+        { name: '他店卸甲續做', addon: true, minutes: 30, price: '$300' }
+      ],
+      allItems: [
+        { row: 2, name: '單色凝膠', addon: false, minutes: 90, price: '$900', desc: '含基礎保養與指緣修護', revisit: 28, on: true },
+        { row: 3, name: '造型款設計', addon: false, minutes: 120, price: '$1,380', desc: '可傳圖客製貓眼／暈染／法式', revisit: 28, on: true },
+        { row: 4, name: '他店卸甲續做', addon: true, minutes: 30, price: '$300', desc: '他店凝膠安全卸除', revisit: 0, on: true }
+      ],
+      people: null,
+      defaultSlots: ['10:30', '13:00', '15:00', '17:00', '19:00', '21:00'],
+      openDays: ['週一', '週三', '週四', '週六'],
+      blockedDates: [],
+      customMode: true,
+      customDates: {
+        [d0]: ['13:00', '15:00', '17:00'],
+        [d1]: [],
+        [d3]: ['15:00', '19:00', '21:00'],
+        [d5]: ['13:00', '15:00', '17:00']
+      },
+      bookings: [
+        { id: 'NAIL-A102', date: d0, weekday: '今天', time: '13:00', end: '15:00', name: '陳小姐', phone: '0912-345-678', item: '造型款設計', note: '想做奶白色貓眼', status: '已確認' },
+        { id: 'NAIL-B209', date: d0, weekday: '今天', time: '17:00', end: '18:30', name: '林郁婷', phone: '0988-111-222', item: '單色凝膠', note: '需卸甲', status: '已提醒' },
+        { id: 'NAIL-C315', date: d3, weekday: '3天後', time: '19:00', end: '21:00', name: '王思涵', phone: '0933-456-789', item: '造型款設計', note: '', status: '已預約' }
+      ],
+      pendingQuestions: [
+        { row: 2, sig: 'demo-sig-2', time: d0 + ' 11:20', customerName: '張小姐', question: '請問下週可以帶小型犬一起來做指甲嗎？狗狗會待在推車裡～' },
+        { row: 3, sig: 'demo-sig-3', time: d0 + ' 12:05', customerName: '黃沛珊', question: '想請問有做足部單色凝膠嗎？價格跟手部一樣嗎？' }
+      ],
+      faqs: [
+        { row: 2, category: '費用與付款', keywords: '付款、刷卡、LINE Pay、轉帳', answer: '現場支援現金、轉帳與 LINE Pay 付款，不需要先匯訂金喔！', on: true, notify: false },
+        { row: 3, category: '服務說明', keywords: '卸甲、他店卸甲、續做', answer: '本店卸甲續做免費，他店卸甲續做酌收 $300，預約時記得勾選加購讓我們預留 30 分鐘。', on: true, notify: false },
+        { row: 4, category: '預約與改期', keywords: '遲到、保留、改期、取消', answer: '預約保留 15 分鐘，臨時需要調整時間請提前 24 小時在 LINE 告知即可。', on: true, notify: true }
+      ]
+    };
+  }
+
+  async function initLiff() {
+    if (!window.liff || LIFF_ID.indexOf('YOUR_') === 0) return;
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) {
+      liff.login({ redirectUri: location.href });
+      return;
+    }
+    st.idToken = liff.getIDToken() || '';
+  }
+
+  function refreshAddItemSelect() {
+    const sel = $('addItem');
+    sel.textContent = '';
+    const src = (st.data.allItems || st.data.items || []).filter(i => !i.addon && i.on !== false);
+    src.forEach(i => {
+      const o = document.createElement('option');
+      o.value = i.name;
+      o.textContent = i.name + (i.price ? `（${i.price}）` : '');
+      sel.appendChild(o);
+    });
+  }
+
+  function updatePendingBadges() {
+    const n = (st.data.pendingQuestions || []).length;
+    const badge = $('pqTabBadge');
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+    const banner = $('pqAlertBanner');
+    banner.hidden = n === 0 || st.tab === 'faq';
+    $('pqAlertText').textContent = `🔔 有 ${n} 則客人問題待回覆`;
+    $('pqCountLabel').textContent = n ? `${n} 則待處理` : '全部已回覆';
+  }
+
+  async function loadAll() {
+    $('loadingBox').hidden = false;
+    $('errorBox').hidden = true;
+    try {
+      const res = st.demo ? buildDemoData() : await api({ action: 'admin_data', idToken: st.idToken });
+      if (!res.ok) throw new Error(res.error || '讀取失敗');
+      st.data = res;
+      if (!Array.isArray(st.data.faqs)) st.data.faqs = [];
+      if (!Array.isArray(st.data.pendingQuestions)) st.data.pendingQuestions = [];
+      if (!Array.isArray(st.data.allItems)) st.data.allItems = (st.data.items || []).map((x, idx) => ({ ...x, row: idx + 2, on: true, desc: '', revisit: 0 }));
+
+      applyVisualTheme(res.color || '#076A5B', res.fontScale || 'normal');
+      renderHandoffUI(res.handoffMinutes !== undefined ? res.handoffMinutes : 30);
+      $('brandTitle').textContent = res.brand + '｜後台';
+      $('lpBar').textContent = res.brand + '｜線上預約';
+      $('addItemLabel').textContent = res.labels.item;
+      $('addNameLabel').textContent = res.labels.name;
+      $('addPeopleWrap').hidden = !res.people;
+      refreshAddItemSelect();
+
+      const todayIso = ymd(0).replace(/\//g, '-');
+      if (!$('addDate').value) $('addDate').value = todayIso;
+      if (!st.selDate) st.selDate = ymd(0);
+
+      $('loadingBox').hidden = true;
+      renderTab();
+    } catch (err) {
+      $('loadingBox').hidden = true;
+      $('errorBox').textContent = err.message || '載入失敗，請重新整理';
+      $('errorBox').hidden = false;
+    }
+  }
+
+  function renderTab() {
+    $('tabList').hidden = st.tab !== 'list';
+    $('tabSchedule').hidden = st.tab !== 'schedule';
+    $('tabItems').hidden = st.tab !== 'items';
+    $('tabFaq').hidden = st.tab !== 'faq';
+    $('tabTheme').hidden = st.tab !== 'theme';
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === st.tab));
+    updatePendingBadges();
+    if (st.tab === 'list') renderBookings();
+    if (st.tab === 'schedule') renderCalendar();
+    if (st.tab === 'items') renderItemList();
+    if (st.tab === 'faq') { renderPendingQuestions(); renderFaqList(); }
+    if (st.tab === 'theme') { applyVisualTheme(st.draftColor, st.draftFont); renderHandoffUI(st.draftHandoff); }
+  }
+
+  function badgeClass(status) {
+    if (/確認/.test(status)) return 'confirmed';
+    if (/完成/.test(status)) return 'done';
+    if (/提醒/.test(status)) return 'reminded';
+    if (/取消|未到/.test(status)) return 'cancelled';
+    return '';
+  }
+
+  // ---------- Tab 1: Bookings ----------
+  function renderBookings() {
+    const list = st.data.bookings || [];
+    const t0 = ymd(0), t1 = ymd(1);
+    const active = list.filter(b => !/取消|改期|未到/.test(b.status));
+    $('kpiToday').textContent = active.filter(b => b.date === t0).length;
+    $('kpiTotal').textContent = active.length;
+    $('kpiWait').textContent = active.filter(b => b.status === '已提醒').length;
+
+    const filtered = list.filter(b => {
+      const isCancel = /取消|改期|未到/.test(b.status);
+      if (st.filter === 'all') return !isCancel;
+      if (st.filter === 'today') return !isCancel && b.date === t0;
+      if (st.filter === 'tomorrow') return !isCancel && b.date === t1;
+      if (st.filter === 'reminded') return b.status === '已提醒';
+      if (st.filter === 'cancelled') return isCancel;
+      return true;
+    });
+
+    const wrap = $('bookingList');
+    wrap.textContent = '';
+    if (!filtered.length) {
+      const e = document.createElement('div');
+      e.className = 'panel empty-state';
+      e.textContent = '目前這個分類沒有預約。';
+      wrap.appendChild(e);
+      return;
+    }
+
+    filtered.forEach(b => {
+      const isCancel = /取消|改期|未到/.test(b.status);
+      const card = document.createElement('div');
+      card.className = 'booking-card' + (isCancel ? ' is-cancel' : '');
+      card.innerHTML = `
+        <div class="bc-top">
+          <div class="bc-when">${esc(b.date.slice(5))}（${esc(b.weekday.replace('週', ''))}）${esc(b.time)}${b.end ? '–' + esc(b.end) : ''}</div>
+          <span class="status-badge ${badgeClass(b.status)}">${esc(b.status)}</span>
+        </div>
+        <div class="bc-meta"><strong>${esc(b.name)}</strong>${b.phone ? ` · <a href="tel:${esc(b.phone)}">${esc(b.phone)}</a>` : ''}</div>
+        <div class="bc-meta">${esc(b.item)}${b.people > 1 ? ` · ${b.people} 位` : ''}</div>
+        ${b.note ? `<div class="bc-note">備註：${esc(b.note)}</div>` : ''}
+      `;
+      if (!isCancel && b.status !== '已完成') {
+        const actions = document.createElement('div');
+        actions.className = 'bc-actions';
+        const btnDone = document.createElement('button');
+        btnDone.type = 'button'; btnDone.className = 'act-btn primary'; btnDone.textContent = '標記完成';
+        btnDone.onclick = () => updateStatus(b, '已完成');
+
+        const btnCancel = document.createElement('button');
+        btnCancel.type = 'button'; btnCancel.className = 'act-btn danger'; btnCancel.textContent = '取消並釋出';
+        btnCancel.onclick = () => updateStatus(b, '已取消');
+
+        actions.appendChild(btnDone);
+        actions.appendChild(btnCancel);
+        card.appendChild(actions);
+      }
+      wrap.appendChild(card);
+    });
+  }
+
+  async function updateStatus(b, nextStatus) {
+    if (st.demo) {
+      b.status = nextStatus;
+      renderBookings();
+      showToast(`已改為「${nextStatus}」（預覽）`);
+      return;
+    }
+    showToast('更新中…');
+    const r = await api({ action: 'admin_status', bookingId: b.id, status: nextStatus, idToken: st.idToken });
+    if (r.ok) {
+      b.status = nextStatus;
+      renderBookings();
+      showToast(`已改為「${nextStatus}」並同步日曆`);
+    } else {
+      showToast(r.error || '更新失敗');
+    }
+  }
+
+  async function submitManualBooking() {
+    const date = $('addDate').value.replace(/-/g, '/');
+    const time = $('addTime').value;
+    const item = $('addItem').value;
+    const name = $('addName').value.trim();
+    const phone = $('addPhone').value.trim();
+    const note = $('addNote').value.trim();
+    const people = parseInt($('addPeople').value, 10) || 1;
+    if (!date || !time || !name || !item) {
+      showToast('請填寫日期、時間、稱呼與項目');
+      return;
+    }
+    if (st.demo) {
+      st.data.bookings.unshift({
+        id: 'DEMO-999', date, weekday: '新單', time, end: '',
+        name, phone: phone || '私訊預約', item, people, note, status: '已確認'
+      });
+      $('addName').value = ''; $('addPhone').value = ''; $('addNote').value = '';
+      $('tabAdd').hidden = true;
+      renderBookings();
+      showToast('已建立熟客預約（預覽）');
+      return;
+    }
+    $('addSubmitBtn').disabled = true;
+    try {
+      const r = await api({
+        action: 'admin_add_booking', date, time, item, name, phone, note, people, idToken: st.idToken
+      });
+      if (r.ok) {
+        $('addName').value = ''; $('addPhone').value = ''; $('addNote').value = '';
+        $('tabAdd').hidden = true;
+        showToast('已建立預約並寫入日曆！');
+        await loadAll();
+      } else {
+        showToast(r.error || '建立失敗');
+      }
+    } finally {
+      $('addSubmitBtn').disabled = false;
+    }
+  }
+
+  // ---------- Tab 2: Calendar Schedule ----------
+  function renderCalendar() {
+    $('calMonth').textContent = `${st.calY} 年 ${st.calM} 月`;
+    const grid = $('calGrid');
+    grid.textContent = '';
+    const firstDow = new Date(st.calY, st.calM - 1, 1).getDay();
+    const daysInMonth = new Date(st.calY, st.calM, 0).getDate();
+    const todayStr = ymd(0);
+    const custom = st.data.customDates || {};
+
+    for (let i = 0; i < firstDow; i++) {
+      const e = document.createElement('div');
+      e.className = 'cal-day empty';
+      grid.appendChild(e);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${st.calY}/${pad2(st.calM)}/${pad2(d)}`;
+      const isPast = ds < todayStr;
+      const hasCustom = Object.prototype.hasOwnProperty.call(custom, ds);
+      const slots = hasCustom ? custom[ds] : null;
+
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      let cls = 'cal-day';
+      if (isPast) cls += ' past';
+      else if (ds === st.selDate) cls += ' selected';
+      else if (hasCustom && slots.length) cls += ' has-slots';
+      else if (hasCustom && !slots.length) cls += ' is-off';
+      cell.className = cls;
+      cell.disabled = isPast;
+      cell.innerHTML = `<span>${d}</span>` + (hasCustom ? `<small>${slots.length ? slots.length + ' 格' : '休'}</small>` : '');
+      cell.onclick = () => selectScheduleDate(ds);
+      grid.appendChild(cell);
+    }
+
+    if (st.selDate) openScheduleEditor(st.selDate);
+  }
+
+  function selectScheduleDate(ds) {
+    st.selDate = ds;
+    renderCalendar();
+  }
+
+  function openScheduleEditor(ds) {
+    const custom = st.data.customDates || {};
+    const cur = Object.prototype.hasOwnProperty.call(custom, ds) ? custom[ds].slice() : (st.data.defaultSlots || []).slice();
+    st.selSlots = cur;
+    st.slotPool = Array.from(new Set((st.data.defaultSlots || ['10:30', '13:00', '15:00', '17:00', '19:00', '21:00']).concat(cur))).sort();
+    $('schedEditor').hidden = false;
+    $('schedDateTitle').textContent = `${ds} 開放時段（點選開／關）`;
+    renderSlotChips();
+  }
+
+  function renderSlotChips() {
+    const box = $('slotChips');
+    box.textContent = '';
+    st.slotPool.forEach(t => {
+      const on = st.selSlots.indexOf(t) !== -1;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'slot-chip' + (on ? ' on' : '');
+      b.textContent = t;
+      b.onclick = () => {
+        if (on) st.selSlots = st.selSlots.filter(x => x !== t);
+        else st.selSlots = st.selSlots.concat(t).sort();
+        renderSlotChips();
+      };
+      box.appendChild(b);
+    });
+  }
+
+  async function saveDaySchedule(slotsToSave) {
+    if (!st.selDate) return;
+    if (st.demo) {
+      st.data.customDates[st.selDate] = slotsToSave.slice();
+      renderCalendar();
+      showToast(slotsToSave.length ? `已儲存 ${st.selDate}（${slotsToSave.length} 個時段）` : `已將 ${st.selDate} 設為公休`);
+      return;
+    }
+    showToast('儲存排班中…');
+    const r = await api({ action: 'admin_schedule', date: st.selDate, slots: slotsToSave, idToken: st.idToken });
+    if (r.ok) {
+      st.data.customDates[st.selDate] = r.slots;
+      renderCalendar();
+      showToast(r.slots.length ? `已儲存 ${st.selDate} 排班` : `已將 ${st.selDate} 設為公休`);
+    } else {
+      showToast(r.error || '儲存失敗');
+    }
+  }
+
+  // ---------- Tab 3: Items & Pricing Manager ----------
+  function openItemEditor(item) {
+    st.itemEditRow = item ? item.row : null;
+    $('itemEditorTitle').textContent = item ? '編輯服務項目／價格' : '新增服務項目';
+    $('itemName').value = item ? item.name : '';
+    $('itemType').value = item && item.addon ? 'addon' : 'main';
+    $('itemPrice').value = item ? item.price : '';
+    $('itemMinutes').value = item ? item.minutes : 60;
+    $('itemRevisit').value = item ? (item.revisit || 0) : 0;
+    $('itemDesc').value = item ? (item.desc || '') : '';
+    $('itemOn').checked = item ? !!item.on : true;
+    $('itemEditor').hidden = false;
+    $('itemEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderItemList() {
+    const list = st.data.allItems || [];
+    const wrap = $('itemList');
+    wrap.textContent = '';
+    if (!list.length) {
+      const e = document.createElement('div');
+      e.className = 'panel empty-state';
+      e.textContent = '目前還沒有服務項目，點右上角「＋ 新增項目」就能建立！';
+      wrap.appendChild(e);
+      return;
+    }
+    list.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'item-card' + (item.on ? '' : ' is-off');
+      card.innerHTML = `
+        <div class="bc-top">
+          <div class="item-title">${esc(item.name)}</div>
+          <div class="item-price">${esc(item.price || '未標價')}</div>
+        </div>
+        <div class="bc-meta">
+          <span class="faq-cat">${item.addon ? '加購項目' : '主項目'}</span>
+          · ${item.minutes} 分鐘${item.revisit ? ` · ${item.revisit} 天回訪提醒` : ''}
+          · <span class="status-badge ${item.on ? 'confirmed' : 'cancelled'}">${item.on ? '上架中' : '已下架'}</span>
+        </div>
+        ${item.desc ? `<div class="bc-note">${esc(item.desc)}</div>` : ''}
+      `;
+      const actions = document.createElement('div');
+      actions.className = 'bc-actions';
+
+      const btnToggle = document.createElement('button');
+      btnToggle.type = 'button'; btnToggle.className = 'act-btn';
+      btnToggle.textContent = item.on ? '先下架' : '重新上架';
+      btnToggle.onclick = () => saveItemPayload({ ...item, on: !item.on });
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button'; btnEdit.className = 'act-btn primary';
+      btnEdit.textContent = '改價格／編輯';
+      btnEdit.onclick = () => openItemEditor(item);
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button'; btnDel.className = 'act-btn danger';
+      const confirming = st.itemDeleteConfirmRow === item.row;
+      btnDel.textContent = confirming ? '再點確認刪除' : '刪除';
+      btnDel.onclick = () => {
+        if (!confirming) {
+          st.itemDeleteConfirmRow = item.row;
+          renderItemList();
+          return;
+        }
+        st.itemDeleteConfirmRow = null;
+        deleteItemRow(item.row);
+      };
+
+      actions.appendChild(btnToggle);
+      actions.appendChild(btnEdit);
+      actions.appendChild(btnDel);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  async function saveItemPayload(payload) {
+    if (!payload.name) {
+      showToast('請填寫項目名稱');
+      return;
+    }
+    if (st.demo) {
+      if (payload.row) {
+        const idx = st.data.allItems.findIndex(x => x.row === payload.row);
+        if (idx !== -1) st.data.allItems[idx] = { ...payload };
+      } else {
+        const nextRow = st.data.allItems.reduce((m, x) => Math.max(m, x.row), 1) + 1;
+        st.data.allItems.push({ ...payload, row: nextRow });
+      }
+      $('itemEditor').hidden = true;
+      refreshAddItemSelect();
+      renderItemList();
+      showToast('項目與價格已更新（預覽）');
+      return;
+    }
+    $('itemSaveBtn').disabled = true;
+    showToast('儲存項目與價格中…');
+    try {
+      const r = await api({
+        action: 'admin_item_save',
+        row: payload.row || null,
+        name: payload.name,
+        addon: payload.addon,
+        minutes: payload.minutes,
+        price: payload.price,
+        desc: payload.desc,
+        revisit: payload.revisit,
+        on: payload.on,
+        idToken: st.idToken
+      });
+      if (r.ok) {
+        st.data.allItems = r.allItems || [];
+        $('itemEditor').hidden = true;
+        refreshAddItemSelect();
+        renderItemList();
+        showToast('已更新並同步到預約頁！');
+      } else {
+        showToast(r.error || '儲存失敗');
+      }
+    } finally {
+      $('itemSaveBtn').disabled = false;
+    }
+  }
+
+  async function deleteItemRow(row) {
+    if (st.demo) {
+      st.data.allItems = st.data.allItems.filter(x => x.row !== row);
+      refreshAddItemSelect();
+      renderItemList();
+      showToast('已刪除服務項目（預覽）');
+      return;
+    }
+    showToast('刪除中…');
+    const r = await api({ action: 'admin_item_delete', row, idToken: st.idToken });
+    if (r.ok) {
+      st.data.allItems = r.allItems || [];
+      refreshAddItemSelect();
+      renderItemList();
+      showToast('已刪除並同步預約頁');
+    } else {
+      showToast(r.error || '刪除失敗');
+    }
+  }
+
+  // ---------- Tab 4: Pending Questions Inbox + FAQ Manager ----------
+  function renderPendingQuestions() {
+    const list = st.data.pendingQuestions || [];
+    updatePendingBadges();
+    const wrap = $('pendingQuestionsList');
+    wrap.textContent = '';
+    if (!list.length) {
+      const e = document.createElement('div');
+      e.className = 'panel empty-state';
+      e.textContent = '目前沒有待回覆的客人問題，全部都處理完囉！';
+      wrap.appendChild(e);
+      return;
+    }
+    list.forEach(q => {
+      const card = document.createElement('div');
+      card.className = 'pq-card';
+      const isOpen = st.openReplyRow === q.row;
+      card.innerHTML = `
+        <div class="bc-top">
+          <div class="bc-when">${esc(q.customerName || '客人')}</div>
+          <span class="status-badge reminded">${esc(q.time || '待回覆')}</span>
+        </div>
+        <div class="pq-bubble">${esc(q.question)}</div>
+      `;
+      if (!isOpen) {
+        const actions = document.createElement('div');
+        actions.className = 'bc-actions';
+        const btnOpen = document.createElement('button');
+        btnOpen.type = 'button'; btnOpen.className = 'act-btn primary';
+        btnOpen.textContent = '立即回覆這位客人';
+        btnOpen.onclick = () => { st.openReplyRow = q.row; renderPendingQuestions(); };
+        actions.appendChild(btnOpen);
+        card.appendChild(actions);
+      } else {
+        const box = document.createElement('div');
+        box.style.marginTop = '12px';
+        box.innerHTML = `
+          <label class="fl" style="margin-top:0;">回覆內容（會直接用 LINE 推播給客人）</label>
+          <textarea id="pqReply_${q.row}" rows="3" placeholder="輸入要回覆給客人的內容…"></textarea>
+          <label class="check-row">
+            <input type="checkbox" id="pqLearn_${q.row}">
+            <span>順便存入「常見問題」，以後機器人自動答</span>
+          </label>
+          <div id="pqLearnWrap_${q.row}" hidden>
+            <label class="fl">觸發關鍵字（頓號隔開，至少 2 字）</label>
+            <input type="text" id="pqKw_${q.row}" placeholder="例如：寵物、帶狗、毛孩">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-ghost" id="pqCancel_${q.row}" style="flex:0 0 32%;">收合</button>
+            <button type="button" class="btn-main" id="pqSend_${q.row}" style="flex:1;">送出回覆給客人</button>
+          </div>
+        `;
+        card.appendChild(box);
+        setTimeout(() => {
+          const chk = $(`pqLearn_${q.row}`);
+          const lwrap = $(`pqLearnWrap_${q.row}`);
+          if (chk && lwrap) chk.onchange = () => { lwrap.hidden = !chk.checked; };
+          const cBtn = $(`pqCancel_${q.row}`);
+          if (cBtn) cBtn.onclick = () => { st.openReplyRow = null; renderPendingQuestions(); };
+          const sBtn = $(`pqSend_${q.row}`);
+          if (sBtn) sBtn.onclick = () => submitPendingReply(q);
+        }, 0);
+      }
+      wrap.appendChild(card);
+    });
+  }
+
+  async function submitPendingReply(q) {
+    const reply = ($(`pqReply_${q.row}`)?.value || '').trim();
+    const addToFaq = !!$(`pqLearn_${q.row}`)?.checked;
+    const keywords = ($(`pqKw_${q.row}`)?.value || '').trim();
+    if (!reply) {
+      showToast('請輸入回覆內容');
+      return;
+    }
+    if (st.demo) {
+      st.data.pendingQuestions = st.data.pendingQuestions.filter(x => x.row !== q.row);
+      if (addToFaq && keywords) {
+        const nextRow = st.data.faqs.reduce((m, x) => Math.max(m, x.row), 1) + 1;
+        st.data.faqs.unshift({ row: nextRow, category: '客服學習', keywords, answer: reply, on: true, notify: false });
+      }
+      st.openReplyRow = null;
+      renderPendingQuestions();
+      renderFaqList();
+      showToast(addToFaq && keywords ? `已推播給 ${q.customerName} 並加入常見問題（預覽）` : `已推播回覆給 ${q.customerName}（預覽）`);
+      return;
+    }
+    const sBtn = $(`pqSend_${q.row}`);
+    if (sBtn) sBtn.disabled = true;
+    showToast('推播回覆中…');
+    try {
+      const r = await api({
+        action: 'admin_reply_question',
+        row: q.row,
+        sig: q.sig,
+        reply,
+        addToFaq,
+        keywords,
+        idToken: st.idToken
+      });
+      if (r.ok) {
+        st.data.pendingQuestions = r.pendingQuestions || [];
+        if (Array.isArray(r.faqs)) st.data.faqs = r.faqs;
+        st.openReplyRow = null;
+        renderPendingQuestions();
+        renderFaqList();
+        showToast(r.learned ? `已回覆 ${r.customerName} 並加入常見問題！` : `已推播回覆給 ${r.customerName}！`);
+      } else {
+        showToast(r.error || '回覆失敗');
+      }
+    } finally {
+      if (sBtn) sBtn.disabled = false;
+    }
+  }
+
+  function openFaqEditor(item) {
+    st.faqEditRow = item ? item.row : null;
+    $('faqEditorTitle').textContent = item ? '編輯常見問題' : '新增常見問題';
+    $('faqCategory').value = item ? item.category : '服務說明';
+    $('faqKeywords').value = item ? item.keywords : '';
+    $('faqAnswer').value = item ? item.answer : '';
+    $('faqOn').checked = item ? !!item.on : true;
+    $('faqNotify').checked = item ? !!item.notify : false;
+    syncFaqCatChips();
+    $('faqEditor').hidden = false;
+    $('faqEditor').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function syncFaqCatChips() {
+    const val = $('faqCategory').value.trim();
+    document.querySelectorAll('#faqCatChips .cat-chip').forEach(c => {
+      c.classList.toggle('on', c.dataset.cat === val);
+    });
+  }
+
+  function renderFaqList() {
+    const q = ($('faqSearch').value || '').trim().toLowerCase();
+    const list = (st.data.faqs || []).filter(f => {
+      if (!q) return true;
+      return (f.category + ' ' + f.keywords + ' ' + f.answer).toLowerCase().indexOf(q) !== -1;
+    });
+    const wrap = $('faqList');
+    wrap.textContent = '';
+    if (!list.length) {
+      const e = document.createElement('div');
+      e.className = 'panel empty-state';
+      e.textContent = q ? '找不到符合的常見問題。' : '目前還沒有常見問題，點「＋ 新增題目」就能建立！';
+      wrap.appendChild(e);
+      return;
+    }
+    list.forEach(f => {
+      const card = document.createElement('div');
+      card.className = 'faq-card' + (f.on ? '' : ' is-off');
+      card.innerHTML = `
+        <div class="faq-head">
+          <span class="faq-cat">${esc(f.category || '一般')}</span>
+          <span class="status-badge ${f.on ? 'confirmed' : 'cancelled'}">${f.on ? '啟用中' : '已停用'}${f.notify ? ' · 通知我' : ''}</span>
+        </div>
+        <div class="faq-q">關鍵字：${esc(f.keywords)}</div>
+        <p class="faq-a">${esc(f.answer)}</p>
+      `;
+      const actions = document.createElement('div');
+      actions.className = 'bc-actions';
+
+      const btnToggle = document.createElement('button');
+      btnToggle.type = 'button'; btnToggle.className = 'act-btn';
+      btnToggle.textContent = f.on ? '先停用' : '重新啟用';
+      btnToggle.onclick = () => saveFaqPayload({ ...f, on: !f.on });
+
+      const btnEdit = document.createElement('button');
+      btnEdit.type = 'button'; btnEdit.className = 'act-btn primary';
+      btnEdit.textContent = '編輯';
+      btnEdit.onclick = () => openFaqEditor(f);
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button'; btnDel.className = 'act-btn danger';
+      const confirming = st.faqDeleteConfirmRow === f.row;
+      btnDel.textContent = confirming ? '再點確認刪除' : '刪除';
+      btnDel.onclick = () => {
+        if (!confirming) {
+          st.faqDeleteConfirmRow = f.row;
+          renderFaqList();
+          return;
+        }
+        st.faqDeleteConfirmRow = null;
+        deleteFaqRow(f.row);
+      };
+
+      actions.appendChild(btnToggle);
+      actions.appendChild(btnEdit);
+      actions.appendChild(btnDel);
+      card.appendChild(actions);
+      wrap.appendChild(card);
+    });
+  }
+
+  async function saveFaqPayload(payload) {
+    if (!payload.keywords || !payload.answer) {
+      showToast('請填寫關鍵字與自動回覆內容');
+      return;
+    }
+    if (st.demo) {
+      if (payload.row) {
+        const idx = st.data.faqs.findIndex(x => x.row === payload.row);
+        if (idx !== -1) st.data.faqs[idx] = { ...payload };
+      } else {
+        const nextRow = st.data.faqs.reduce((m, x) => Math.max(m, x.row), 1) + 1;
+        st.data.faqs.unshift({ ...payload, row: nextRow });
+      }
+      $('faqEditor').hidden = true;
+      renderFaqList();
+      showToast('常見問題已更新（預覽）');
+      return;
+    }
+    $('faqSaveBtn').disabled = true;
+    showToast('儲存常見問題中…');
+    try {
+      const r = await api({
+        action: 'admin_faq_save',
+        row: payload.row || null,
+        category: payload.category,
+        keywords: payload.keywords,
+        answer: payload.answer,
+        on: payload.on,
+        notify: payload.notify,
+        idToken: st.idToken
+      });
+      if (r.ok) {
+        st.data.faqs = r.faqs || [];
+        $('faqEditor').hidden = true;
+        renderFaqList();
+        showToast('已更新並立即生效！');
+      } else {
+        showToast(r.error || '儲存失敗');
+      }
+    } finally {
+      $('faqSaveBtn').disabled = false;
+    }
+  }
+
+  async function deleteFaqRow(row) {
+    if (st.demo) {
+      st.data.faqs = st.data.faqs.filter(x => x.row !== row);
+      renderFaqList();
+      showToast('已刪除這題常見問題（預覽）');
+      return;
+    }
+    showToast('刪除中…');
+    const r = await api({ action: 'admin_faq_delete', row, idToken: st.idToken });
+    if (r.ok) {
+      st.data.faqs = r.faqs || [];
+      renderFaqList();
+      showToast('已刪除並同步試算表');
+    } else {
+      showToast(r.error || '刪除失敗');
+    }
+  }
+
+  // ---------- Tab 5: Brand Color & Font Size ----------
+  function buildSwatches() {
+    const grid = $('swatchGrid');
+    grid.textContent = '';
+    SWATCHES.forEach(s => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'swatch';
+      b.dataset.hex = s.hex;
+      b.innerHTML = `<span class="swatch-dot" style="background:${s.hex};"></span><span>${s.name}</span>`;
+      b.onclick = () => applyVisualTheme(s.hex, st.draftFont);
+      grid.appendChild(b);
+    });
+  }
+
+  async function saveThemeSettings() {
+    const color = ($('hexInput').value || '').trim().toUpperCase();
+    if (!/^#[0-9A-F]{6}$/.test(color)) {
+      showToast('請輸入正確的 6 碼色碼，例如 #076A5B');
+      return;
+    }
+    if (st.demo) {
+      st.data.color = color;
+      st.data.fontScale = st.draftFont;
+      st.data.handoffMinutes = st.draftHandoff;
+      applyVisualTheme(color, st.draftFont);
+      renderHandoffUI(st.draftHandoff);
+      showToast('已套用配色、字級與接手設定（預覽）');
+      return;
+    }
+    $('saveThemeBtn').disabled = true;
+    showToast('儲存全店外觀設定中…');
+    try {
+      const r = await api({
+        action: 'admin_theme',
+        color,
+        fontScale: st.draftFont,
+        handoffMinutes: st.draftHandoff,
+        idToken: st.idToken
+      });
+      if (r.ok) {
+        st.data.color = r.color;
+        st.data.fontScale = r.fontScale;
+        st.data.handoffMinutes = r.handoffMinutes;
+        applyVisualTheme(r.color, r.fontScale);
+        renderHandoffUI(r.handoffMinutes);
+        showToast('已儲存！預約頁與 LINE 通知卡片已自動同步');
+      } else {
+        showToast(r.error || '儲存失敗');
+      }
+    } finally {
+      $('saveThemeBtn').disabled = false;
+    }
+  }
+
+  // ---------- Events ----------
+  window.addEventListener('DOMContentLoaded', async () => {
+    buildSwatches();
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+      st.tab = b.dataset.tab; renderTab();
+    }));
+    document.querySelectorAll('#filterRow .pill').forEach(b => b.addEventListener('click', () => {
+      st.filter = b.dataset.filter;
+      document.querySelectorAll('#filterRow .pill').forEach(x => x.classList.toggle('active', x === b));
+      renderBookings();
+    }));
+
+    $('pqAlertBanner').addEventListener('click', () => {
+      st.tab = 'faq';
+      renderTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    $('refreshBtn').addEventListener('click', loadAll);
+    $('toggleAddBtn').addEventListener('click', () => { $('tabAdd').hidden = !$('tabAdd').hidden; });
+    $('cancelAddBtn').addEventListener('click', () => { $('tabAdd').hidden = true; });
+    $('addSubmitBtn').addEventListener('click', submitManualBooking);
+
+    $('calPrev').addEventListener('click', () => {
+      st.calM--; if (st.calM < 1) { st.calM = 12; st.calY--; } renderCalendar();
+    });
+    $('calNext').addEventListener('click', () => {
+      st.calM++; if (st.calM > 12) { st.calM = 1; st.calY++; } renderCalendar();
+    });
+    $('addCustomTimeBtn').addEventListener('click', () => {
+      const v = $('customTimeInput').value;
+      if (!v) return;
+      if (st.slotPool.indexOf(v) === -1) st.slotPool = st.slotPool.concat(v).sort();
+      if (st.selSlots.indexOf(v) === -1) st.selSlots = st.selSlots.concat(v).sort();
+      renderSlotChips();
+    });
+    $('setDayOffBtn').addEventListener('click', () => saveDaySchedule([]));
+    $('saveSchedBtn').addEventListener('click', () => saveDaySchedule(st.selSlots));
+
+    // Items & Pricing events
+    $('newItemBtn').addEventListener('click', () => openItemEditor(null));
+    $('itemCancelBtn').addEventListener('click', () => { $('itemEditor').hidden = true; });
+    $('itemSaveBtn').addEventListener('click', () => saveItemPayload({
+      row: st.itemEditRow,
+      name: $('itemName').value.trim(),
+      addon: $('itemType').value === 'addon',
+      price: $('itemPrice').value.trim(),
+      minutes: parseInt($('itemMinutes').value, 10) || 60,
+      revisit: parseInt($('itemRevisit').value, 10) || 0,
+      desc: $('itemDesc').value.trim(),
+      on: $('itemOn').checked
+    }));
+
+    // FAQ events
+    $('newFaqBtn').addEventListener('click', () => openFaqEditor(null));
+    $('faqCancelBtn').addEventListener('click', () => { $('faqEditor').hidden = true; });
+    $('faqSearch').addEventListener('input', renderFaqList);
+    $('faqCategory').addEventListener('input', syncFaqCatChips);
+    document.querySelectorAll('#faqCatChips .cat-chip').forEach(c => c.addEventListener('click', () => {
+      $('faqCategory').value = c.dataset.cat;
+      syncFaqCatChips();
+    }));
+    $('faqSaveBtn').addEventListener('click', () => saveFaqPayload({
+      row: st.faqEditRow,
+      category: $('faqCategory').value.trim() || '一般問題',
+      keywords: $('faqKeywords').value.trim(),
+      answer: $('faqAnswer').value.trim(),
+      on: $('faqOn').checked,
+      notify: $('faqNotify').checked
+    }));
+
+    // Theme & Font events
+    $('colorPicker').addEventListener('input', e => applyVisualTheme(e.target.value, st.draftFont));
+    $('hexInput').addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (/^#[0-9A-Fa-f]{6}$/.test(v)) applyVisualTheme(v, st.draftFont);
+    });
+    document.querySelectorAll('#fontCards .font-card').forEach(c => c.addEventListener('click', () => {
+      applyVisualTheme(st.draftColor, c.dataset.fs);
+    }));
+    $('handoffEnabled').addEventListener('change', e => {
+      renderHandoffUI(e.target.checked ? (st.draftHandoff > 0 ? st.draftHandoff : 30) : 0);
+    });
+    document.querySelectorAll('#handoffChips .cat-chip').forEach(c => c.addEventListener('click', () => {
+      renderHandoffUI(parseInt(c.dataset.min, 10) || 30);
+    }));
+    $('saveThemeBtn').addEventListener('click', saveThemeSettings);
+
+    if (!/^https?:\/\//.test(GAS_URL)) {
+      st.demo = true;
+      $('demoBar').hidden = false;
+      loadAll();
+      return;
+    }
+    try {
+      await initLiff();
+      await loadAll();
+    } catch (err) {
+      $('loadingBox').hidden = true;
+      $('errorBox').textContent = 'LINE 初始化失敗，請從 LINE 重新開啟';
+      $('errorBox').hidden = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>
