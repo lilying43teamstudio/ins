@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
@@ -1201,7 +1200,8 @@
 <script>
 /* ========== 每間店只要改這兩行 ========== */
 const LIFF_ID = '2013332749-TkxlMNv2';  // LINE Developers → LIFF → LIFF ID（Scope 勾 openid）
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j2mVxnRyaJ4TUUpjnHtBxUpgBeIz2NNgA-nO87GrS7YT9/exec';       // Apps Script 部署網址，結尾是 /exec
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j2mVxnRyaJ4TUUpjnHtBxUpgBeIz2NNgA-nO87GrS7YT9/exec
+';       // Apps Script 部署網址，結尾是 /exec
 /* ======================================= */
 </script>
 <script>
@@ -1255,7 +1255,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     const res = await fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({}, body, st.adminPw ? { adminPassword: st.adminPw } : {}))
+      body: JSON.stringify(Object.assign({}, st.idToken ? { idToken: st.idToken } : {}, body, st.adminPw ? { adminPassword: st.adminPw } : {}))
     });
     return res.json();
   }
@@ -1898,7 +1898,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     if (okBtn) okBtn.disabled = true;
     showToast('刪除中…');
     try {
-      const r = await api({ action: 'admin_dismiss_question', row: q.row, sig: q.sig });
+      const r = await api({ action: 'admin_dismiss_question', row: q.row, sig: q.sig, idToken: st.idToken });
       if (!r.ok) {
         if (okBtn) okBtn.disabled = false;
         showToast(r.error || '刪除失敗');
