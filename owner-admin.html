@@ -1226,6 +1226,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     itemEditRow: null, itemDeleteConfirmRow: null,
     faqEditRow: null, faqDeleteConfirmRow: null,
     openReplyRow: null,
+    confirmDeleteQRow: null,
     draftColor: '#076A5B', draftFont: 'normal', draftHandoff: 30
   };
 
@@ -1810,6 +1811,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
       const card = document.createElement('div');
       card.className = 'pq-card';
       const isOpen = st.openReplyRow === q.row;
+      const isConfirmDel = st.confirmDeleteQRow === q.row;
       card.innerHTML = `
         <div class="bc-top">
           <div class="bc-when">${esc(q.customerName || '客人')}</div>
@@ -1817,14 +1819,37 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
         </div>
         <div class="pq-bubble">${esc(q.question)}</div>
       `;
-      if (!isOpen) {
+      if (isConfirmDel) {
+        const cbox = document.createElement('div');
+        cbox.style.cssText = 'margin-top:12px;padding:12px;border-radius:12px;background:#FDF2F2;border:1px solid #F5C2C0;';
+        cbox.innerHTML = `
+          <div style="font-size:13px;font-weight:700;color:#B42318;margin-bottom:10px;">⚠️ 確定要刪除這則問題嗎？刪除後不會回覆客人，也無法復原。</div>
+          <div class="btn-row" style="margin-top:0;">
+            <button type="button" class="btn-ghost" id="pqDelCancel_${q.row}" style="flex:0 0 34%;">取消</button>
+            <button type="button" class="act-btn danger" id="pqDelConfirm_${q.row}" style="flex:1;background:#C53030;color:#fff;border-color:#C53030;">確定刪除（不回覆）</button>
+          </div>
+        `;
+        card.appendChild(cbox);
+        setTimeout(() => {
+          const dc = $(`pqDelCancel_${q.row}`);
+          if (dc) dc.onclick = () => { st.confirmDeleteQRow = null; renderPendingQuestions(); };
+          const okBtn = $(`pqDelConfirm_${q.row}`);
+          if (okBtn) okBtn.onclick = () => dismissPendingQuestion(q);
+        }, 0);
+      } else if (!isOpen) {
         const actions = document.createElement('div');
         actions.className = 'bc-actions';
         const btnOpen = document.createElement('button');
         btnOpen.type = 'button'; btnOpen.className = 'act-btn primary';
+        btnOpen.style.flex = '1';
         btnOpen.textContent = '立即回覆這位客人';
-        btnOpen.onclick = () => { st.openReplyRow = q.row; renderPendingQuestions(); };
+        btnOpen.onclick = () => { st.openReplyRow = q.row; st.confirmDeleteQRow = null; renderPendingQuestions(); };
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button'; btnDel.className = 'act-btn danger';
+        btnDel.textContent = '不回覆／刪除';
+        btnDel.onclick = () => { st.confirmDeleteQRow = q.row; st.openReplyRow = null; renderPendingQuestions(); };
         actions.appendChild(btnOpen);
+        actions.appendChild(btnDel);
         card.appendChild(actions);
       } else {
         const box = document.createElement('div');
@@ -1858,6 +1883,34 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
       }
       wrap.appendChild(card);
     });
+  }
+
+  async function dismissPendingQuestion(q) {
+    if (st.demo) {
+      st.data.pendingQuestions = st.data.pendingQuestions.filter(x => x.row !== q.row);
+      st.confirmDeleteQRow = null;
+      renderPendingQuestions();
+      showToast('已刪除這則待回覆問題（預覽）');
+      return;
+    }
+    const okBtn = $(`pqDelConfirm_${q.row}`);
+    if (okBtn) okBtn.disabled = true;
+    showToast('刪除中…');
+    try {
+      const r = await api({ action: 'admin_dismiss_question', row: q.row, sig: q.sig });
+      if (!r.ok) {
+        if (okBtn) okBtn.disabled = false;
+        showToast(r.error || '刪除失敗');
+        return;
+      }
+      st.data.pendingQuestions = r.pendingQuestions || [];
+      st.confirmDeleteQRow = null;
+      renderPendingQuestions();
+      showToast('已刪除這則問題（未回覆客人）');
+    } catch (e) {
+      if (okBtn) okBtn.disabled = false;
+      showToast('連線失敗：' + (e.message || e));
+    }
   }
 
   async function submitPendingReply(q) {
