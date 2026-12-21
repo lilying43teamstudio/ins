@@ -904,6 +904,13 @@
 
 <main>
   <div class="panel loading-box" id="loadingBox">後台資料載入中…</div>
+  <div class="panel" id="pwLockBox" hidden>
+    <p class="panel-title">🔐 請輸入店家後台密碼</p>
+    <p style="margin:0 0 12px;font-size:14px;color:var(--sub);">密碼僅能於 Google 試算表「系統設定 → ADMIN_PASSWORD」設定與修改。</p>
+    <input type="password" id="adminPwInput" placeholder="輸入後台密碼" autocomplete="off">
+    <p id="adminPwErr" hidden style="margin:8px 0 0;font-size:13.5px;color:var(--danger);font-weight:600;"></p>
+    <button type="button" class="btn-main" id="adminPwSubmit" style="margin-top:12px;">解鎖進入後台</button>
+  </div>
   <div class="panel" id="errorBox" hidden style="color:var(--danger);font-weight:600;text-align:center;"></div>
 
   <!-- Global Pending Questions Alert Banner -->
@@ -1162,6 +1169,9 @@
       <div class="mode-banner" id="handoffHint" style="margin-top:10px;margin-bottom:0;">
         目前設定：店家回覆客人後，機器人會暫停 30 分鐘不自動插話，時間到自動恢復。
       </div>
+      <div class="mode-banner" id="pwStatusBanner" style="margin-top:10px;margin-bottom:0;">
+        後台密碼保護：未啟用（如需開啟，請於 Google 試算表「系統設定」新增一列 ADMIN_PASSWORD，密碼僅限從試算表設定與修改）
+      </div>
     </div>
 
     <div class="panel">
@@ -1210,7 +1220,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
   ];
 
   const st = {
-    tab: 'list', filter: 'all', idToken: '', demo: false,
+    tab: 'list', filter: 'all', idToken: '', adminPw: '', demo: false,
     data: null, calY: new Date().getFullYear(), calM: new Date().getMonth() + 1,
     selDate: '', selSlots: [], slotPool: [],
     itemEditRow: null, itemDeleteConfirmRow: null,
@@ -1243,7 +1253,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     const res = await fetch(GAS_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(body)
+      body: JSON.stringify(Object.assign({}, body, st.adminPw ? { adminPassword: st.adminPw } : {}))
     });
     return res.json();
   }
@@ -1364,7 +1374,17 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     $('errorBox').hidden = true;
     try {
       const res = st.demo ? buildDemoData() : await api({ action: 'admin_data', idToken: st.idToken });
-      if (!res.ok) throw new Error(res.error || '讀取失敗');
+      if (!res.ok) {
+        if (res.code === 'ADMIN_PW_REQUIRED') {
+          $('loadingBox').hidden = true;
+          $('pwLockBox').hidden = false;
+          if (st.adminPw) { $('adminPwErr').textContent = res.error || '密碼不正確'; $('adminPwErr').hidden = false; }
+          return;
+        }
+        throw new Error(res.error || '讀取失敗');
+      }
+      $('pwLockBox').hidden = true;
+      $('adminPwErr').hidden = true;
       st.data = res;
       if (!Array.isArray(st.data.faqs)) st.data.faqs = [];
       if (!Array.isArray(st.data.pendingQuestions)) st.data.pendingQuestions = [];
@@ -1372,6 +1392,9 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
 
       applyVisualTheme(res.color || '#076A5B', res.fontScale || 'normal');
       renderHandoffUI(res.handoffMinutes !== undefined ? res.handoffMinutes : 30);
+      if ($('pwStatusBanner')) $('pwStatusBanner').textContent = res.hasAdminPassword
+        ? '🔐 後台密碼保護：已啟用（密碼僅限於 Google 試算表「系統設定 → ADMIN_PASSWORD」修改或清除）'
+        : '🔓 後台密碼保護：未啟用（如需開啟，請於 Google 試算表「系統設定」新增 ADMIN_PASSWORD；僅限從試算表設定）';
       $('brandTitle').textContent = res.brand + '｜後台';
       $('lpBar').textContent = res.brand + '｜線上預約';
       $('addItemLabel').textContent = res.labels.item;
@@ -2102,6 +2125,16 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
+    try { st.adminPw = sessionStorage.getItem('owner_admin_pw') || ''; } catch (e) {}
+    $('adminPwSubmit').addEventListener('click', () => {
+      const v = ($('adminPwInput').value || '').trim();
+      if (!v) { $('adminPwErr').textContent = '請輸入密碼'; $('adminPwErr').hidden = false; return; }
+      st.adminPw = v;
+      try { sessionStorage.setItem('owner_admin_pw', v); } catch (e) {}
+      $('adminPwErr').hidden = true;
+      loadAll();
+    });
+    $('adminPwInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('adminPwSubmit').click(); });
     $('refreshBtn').addEventListener('click', loadAll);
     $('toggleAddBtn').addEventListener('click', () => { $('tabAdd').hidden = !$('tabAdd').hidden; });
     $('cancelAddBtn').addEventListener('click', () => { $('tabAdd').hidden = true; });
