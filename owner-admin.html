@@ -1199,8 +1199,8 @@
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
 /* ========== 每間店只要改這兩行 ========== */
-const LIFF_ID = '2013332749-TkxlMNv2';  // LINE Developers → LIFF → LIFF ID（Scope 勾 openid）
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j2mVxnRyaJ4TUUpjnHtBxUpgBeIz2NNgA-nO87GrS7YT9/exec';       // Apps Script 部署網址，結尾是 /exec
+const LIFF_ID = `2013332749-TkxlMNv2`.replace(/\s+/g, '').replace(/^https?:\/\/(?:liff|miniapp)\.line\.me\//i, ''); // 貼純 ID 或完整 LIFF 網址皆可
+const GAS_URL = `https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j2mVxnRyaJ4TUUpjnHtBxUpgBeIz2NNgA-nO87GrS7YT9/exec`.replace(/\s+/g, ''); // Apps Script 部署網址，結尾是 /exec（自動清除誤貼的換行或空白）
 /* ======================================= */
 </script>
 <script>
@@ -1376,7 +1376,29 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     try {
       const res = st.demo ? buildDemoData() : await api({ action: 'admin_data', idToken: st.idToken });
       if (!res.ok) {
+        if (res.code === 'ID_TOKEN_INVALID' && typeof liff !== 'undefined') {
+          if (!liff.isInClient() && !sessionStorage.getItem('liff_relogin_once')) {
+            sessionStorage.setItem('liff_relogin_once', '1');
+            try { liff.logout(); } catch (_) {}
+            liff.login({ redirectUri: location.href });
+            return;
+          }
+          $('loadingBox').hidden = true;
+          $('errorBox').innerHTML = `
+            <div style="margin-bottom:12px;">${esc(res.error || 'LINE 登入已過期')}</div>
+            <button type="button" class="btn-main" id="reloginBtn" style="max-width:240px;margin:0 auto;">🔄 重新登入 LINE</button>
+          `;
+          $('errorBox').hidden = false;
+          const rb = $('reloginBtn');
+          if (rb) rb.onclick = () => {
+            sessionStorage.removeItem('liff_relogin_once');
+            try { liff.logout(); } catch (_) {}
+            liff.login({ redirectUri: location.href });
+          };
+          return;
+        }
         if (res.code === 'ADMIN_PW_REQUIRED') {
+          sessionStorage.removeItem('liff_relogin_once');
           $('loadingBox').hidden = true;
           $('pwLockBox').hidden = false;
           if (st.adminPw) { $('adminPwErr').textContent = res.error || '密碼不正確'; $('adminPwErr').hidden = false; }
@@ -1384,6 +1406,7 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
         }
         throw new Error(res.error || '讀取失敗');
       }
+      sessionStorage.removeItem('liff_relogin_once');
       $('pwLockBox').hidden = true;
       $('adminPwErr').hidden = true;
       st.data = res;
