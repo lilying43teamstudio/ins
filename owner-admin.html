@@ -1344,6 +1344,13 @@ const GAS_URL = `https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
       liff.login({ redirectUri: location.href });
       return;
     }
+    const decoded = liff.getDecodedIDToken();
+    if (decoded && decoded.exp && decoded.exp * 1000 < Date.now() + 15000 && !liff.isInClient() && !sessionStorage.getItem('liff_relogin_once')) {
+      sessionStorage.setItem('liff_relogin_once', '1');
+      try { liff.logout(); } catch (_) {}
+      liff.login({ redirectUri: location.href });
+      return;
+    }
     st.idToken = liff.getIDToken() || '';
   }
 
@@ -1376,7 +1383,7 @@ const GAS_URL = `https://script.google.com/macros/s/AKfycbxMGr1W6alg3tngTVSVw1_j
     try {
       const res = st.demo ? buildDemoData() : await api({ action: 'admin_data', idToken: st.idToken });
       if (!res.ok) {
-        if (res.code === 'ID_TOKEN_INVALID' && typeof liff !== 'undefined') {
+        if ((res.code === 'ID_TOKEN_INVALID' || /登入已過期|請從 LINE 開啟/.test(res.error || '')) && typeof liff !== 'undefined') {
           if (!liff.isInClient() && !sessionStorage.getItem('liff_relogin_once')) {
             sessionStorage.setItem('liff_relogin_once', '1');
             try { liff.logout(); } catch (_) {}
